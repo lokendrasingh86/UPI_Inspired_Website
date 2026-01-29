@@ -1,0 +1,93 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User{
+  id String @id @default(uuid())
+  fullName String
+  phone String @unique
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  wallet Wallet?
+  upiId UpiAddress[]
+  sentTransactions     Transaction[] @relation("FromUser")
+  receivedTransactions Transaction[] @relation("ToUser")
+}
+
+model Wallet{
+  id String @id @default(uuid())
+  pinHash String?
+  balance Int @default(0)
+  status    WalletStatus @default(ACTIVE)
+  user User @relation(fields: [userId] , references: [id])
+  userId String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  transactions Transaction[]
+}
+
+
+model UpiAddress{
+  id String @id @default(uuid())
+  upiId String @unique
+  userId String
+  isPrimary Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  walletId    String
+  type        TransactionType
+  amount      Int      
+  status      TransactionStatus
+
+  fromUserId String?
+  toUserId   String?
+  note       String?
+
+  referenceId String 
+  balanceAfter Int @default(0)
+  createdAt   DateTime @default(now())
+
+  fromUser User? @relation("FromUser", fields: [fromUserId], references: [id])
+  toUser   User? @relation("ToUser", fields: [toUserId], references: [id])
+  wallet Wallet @relation(fields: [walletId], references: [id])
+  
+  @@index([referenceId])
+  @@index([walletId, createdAt])
+
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REVERSED
+}
+
+enum WalletStatus {
+  ACTIVE
+  FROZEN
+  BLOCKED
+}
