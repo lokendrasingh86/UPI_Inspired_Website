@@ -18,6 +18,7 @@ model User{
   id String @id @default(uuid())
   fullName String
   phone String @unique
+  role UserRole @default(CUSTOMER)
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -25,6 +26,8 @@ model User{
   upiId UpiAddress[]
   sentTransactions     Transaction[] @relation("FromUser")
   receivedTransactions Transaction[] @relation("ToUser")
+  creditRequests CreditRequest[]
+  approvedRequests CreditRequest[] @relation("ApprovedBy")
 }
 
 model Wallet{
@@ -90,4 +93,34 @@ enum WalletStatus {
   ACTIVE
   FROZEN
   BLOCKED
+}
+
+enum UserRole {
+  CUSTOMER
+  BANK
+}
+
+enum CreditRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CreditRequest {
+  id String @id @default(uuid())
+  userId String
+  amount Int
+  note String?
+  status CreditRequestStatus @default(PENDING)
+  approvedBy String?
+  approvedAt DateTime?
+  rejectionReason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  approver User? @relation("ApprovedBy", fields: [approvedBy], references: [id])
+
+  @@index([userId, status])
+  @@index([status, createdAt])
 }

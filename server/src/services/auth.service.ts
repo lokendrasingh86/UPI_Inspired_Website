@@ -4,8 +4,9 @@ import { supabase } from "../lib/supabase.ts";
 // Phone: +919876543210, OTP: 123456, Name: Test User 1
 // Phone: +919876543211, OTP: 123456, Name: Test User 2
 // Phone: +919876543212, OTP: 123456, Name: Test User 3
+// Phone: +919625448112, OTP: 123456, Name: Loki Bank (BANK ACCOUNT)
 
-const TEST_PHONES = ["+919876543210", "+919876543211", "+919876543212"];
+const TEST_PHONES = ["+919876543210", "+919876543211", "+919876543212", "+919625448112"];
 const TEST_OTP = "123456";
 
 export const sendOtp = async (phone: string) => {

@@ -5,7 +5,9 @@ declare global {
     interface Request {
       user: {
         id: string;
-        // Add other user properties as needed
+        role: "CUSTOMER" | "BANK";
+        fullName: string;
+        phone: string;
       };
     }
   }

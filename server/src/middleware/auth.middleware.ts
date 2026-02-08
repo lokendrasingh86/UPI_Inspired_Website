@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { prisma } from "../lib/prisma.ts";
 
 interface JwtPayload {
   userId: string;
 }
 
 
-export const authMiddleware = (
+export const authMiddleware = async (
   req: Request,
   res: Response,
   next: NextFunction
@@ -33,9 +34,24 @@ export const authMiddleware = (
       process.env.JWT_SECRET as string
     ) as JwtPayload;
 
-    // attach user to request
+    // Fetch user from database to get role
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: { id: true, role: true, fullName: true, phone: true },
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        message: "User not found",
+      });
+    }
+
+    // attach user to request with role
     req.user = {
-      id: decoded.userId,
+      id: user.id,
+      role: user.role,
+      fullName: user.fullName,
+      phone: user.phone,
     };
 
     next();

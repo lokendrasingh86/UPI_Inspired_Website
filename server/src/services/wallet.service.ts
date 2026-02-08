@@ -1,5 +1,5 @@
-import { prisma } from "../lib/prisma.ts";
-import { Prisma } from "../generated/prisma/client.ts";
+import { prisma } from "../lib/prisma.js";
+import { Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 
@@ -15,7 +15,9 @@ export const getWalletBalance = async (userId: string) => {
   const wallet = await getWalletByUserId(userId);
 
   return {
-    balance: wallet.balance, // in paise
+    balance: wallet.balance,
+    status: wallet.status,
+    hasPin: !!wallet.pinHash,
   };
 };
 

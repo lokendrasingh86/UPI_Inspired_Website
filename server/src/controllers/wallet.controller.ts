@@ -11,6 +11,7 @@ import { prisma } from "../lib/prisma.ts";
 import { resolveUpiIdToUser } from "../services/upi.service.ts";
 import { Prisma } from "../generated/prisma/client.ts";
 import { sendSuccess , sendError } from "../utils/apiResponse.ts";
+import { createCreditRequest, getUserCreditRequests } from "../services/creditRequest.service.ts";
 
 export const getMyWalletBalance = async (req: Request, res: Response) => {
   try {
@@ -26,13 +27,32 @@ export const getMyWalletBalance = async (req: Request, res: Response) => {
 export const addMoneyToWallet = async (req: Request, res: Response) => {
   try {
     const userId = req.user.id;
-    const { amount , note } = req.body;
-    const referenceId = `ADD_${Date.now()}`;
+    const { amount, note } = req.body;
 
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await creditWallet(tx, userId, amount, referenceId , null, note ?? "Wallet top-up");
-    });
-    return sendSuccess(res, null, "Money added successfully");
+    // Create credit request instead of directly adding money
+    const creditRequest = await createCreditRequest(userId, amount, note);
+
+    return sendSuccess(
+      res,
+      {
+        requestId: creditRequest.id,
+        amount: creditRequest.amount,
+        status: creditRequest.status,
+        note: creditRequest.note,
+      },
+      "Credit request created. Waiting for bank approval"
+    );
+  } catch (error: any) {
+    return sendError(res, error.message);
+  }
+};
+
+export const getMyCreditRequests = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user.id;
+    const requests = await getUserCreditRequests(userId);
+
+    return sendSuccess(res, requests, "Credit requests fetched");
   } catch (error: any) {
     return sendError(res, error.message);
   }
@@ -41,7 +61,8 @@ export const addMoneyToWallet = async (req: Request, res: Response) => {
 export const payUsingUpi = async (req: Request, res: Response) => {
   try {
     const payerId = req.user.id;
-    const { payeeUpiId, amount } = req.body;
+    const { payeeUpiId, amount, pin, note  } = req.body;
+    
 
 
     const payeeUser = await resolveUpiIdToUser(payeeUpiId);
@@ -62,8 +83,8 @@ export const payUsingUpi = async (req: Request, res: Response) => {
 
     // 🔐 REAL atomic transaction
     await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await debitWallet(tx, payerId, amount, referenceId);
-      await creditWallet(tx, payeeUser.id, amount, referenceId);
+      await debitWallet(tx, payerId, amount, referenceId, pin, payeeUser.id, note);
+      await creditWallet(tx, payeeUser.id, amount, referenceId , payerId, note);
     });
 
     return sendSuccess(res, { referenceId }, "Payment successful");
